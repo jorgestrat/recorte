@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eliminador de Silencios - Editor de Audio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.drag-over {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f2ff;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card h4 {
+            color: #667eea;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .stat-card .value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .controls {
+            margin-top: 25px;
+            display: none;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            padding: 5px;
+        }
+
+        .threshold-value {
+            display: inline-block;
+            margin-left: 10px;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .waveforms-container {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .waveform-card {
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .waveform-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .waveform-title h3 {
+            color: #333;
+            font-size: 18px;
+        }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .badge-original {
+            background: #667eea20;
+            color: #667eea;
+        }
+
+        .badge-processed {
+            background: #ff6b6b20;
+            color: #ff6b6b;
+        }
+
+        canvas {
+            width: 100%;
+            height: 120px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .progress {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .alert-error {
+            background: #fee;
+            color: #c33;
+            border: 1px solid #fcc;
+        }
+
+        .alert-success {
+            background: #efe;
+            color: #3c3;
+            border: 1px solid #cfc;
+        }
+
+        .alert-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #bbdefb;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .content {
+                padding: 20px;
+            }
+            
+            button {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            .stats {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Eliminador de Silencios</h1>
+            <p>Elimina automáticamente los silencios de tus archivos de audio</p>
+        </div>
+        
+        <div class="content">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <h3>Haz clic o arrastra un archivo de audio</h3>
+                <p style="margin-top: 10px; color: #666;">Formatos soportados: MP3, WAV, OGG, M4A</p>
+                <input type="file" id="fileInput" accept="audio/*" style="display: none;">
+            </div>
+
+            <div class="file-info" id="fileInfo">
+                <strong>📄 Archivo:</strong> <span id="fileName"></span><br>
+                <strong>⏱️ Duración original:</strong> <span id="fileDuration"></span>
+                <div class="stats" id="stats" style="display: none;">
+                    <div class="stat-card">
+                        <h4>🎚️ Silencios detectados</h4>
+                        <div class="value" id="silenceCount">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>⏰ Duración final</h4>
+                        <div class="value" id="finalDuration">-</div>
+                    </div>
+                    <div class="stat-card">
+                        <h4>✂️ Reducción</h4>
+                        <div class="value" id="reductionPercent">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls" id="controls">
+                <div class="control-group">
+                    <label>
+                        🔇 Sensibilidad de silencio (dB):
+                        <span class="threshold-value" id="thresholdValue">-40</span>
+                    </label>
+                    <input type="range" id="threshold" min="-60" max="-20" step="1" value="-40">
+                    <small>Más negativo = más sensible (detecta más silencios)</small>
+                </div>
+                
+                <div class="control-group">
+                    <label>
+                        ⏱️ Duración mínima de silencio (ms):
+                        <span class="threshold-value" id="minSilenceValue">300</span>
+                    </label>
+                    <input type="range" id="minSilence" min="100" max="1000" step="50" value="300">
+                    <small>Silencios más cortos que esto se conservan</small>
+                </div>
+
+                <div class="button-group">
+                    <button id="processBtn">✂️ Procesar y Eliminar Silencios</button>
+                    <button id="downloadBtn" style="display: none;">💾 Descargar Audio Procesado</button>
+                    <button id="resetBtn" style="display: none;">🔄 Procesar con nuevos parámetros</button>
+                </div>
+            </div>
+
+            <div class="waveforms-container" id="waveformsContainer">
+                <div class="waveform-card">
+                    <div class="waveform-title">
+                        <h3>📊 Audio Original</h3>
+                        <span class="badge badge-original">Antes del procesamiento</span>
+                    </div>
+                    <canvas id="originalWaveform" width="800" height="120"></canvas>
+                    <p style="margin-top: 10px; font-size: 12px; color: #666;">
+                        💡 Las áreas planas representan silencios que serán eliminados
+                    </p>
+                </div>
+
+                <div class="waveform-card" id="processedCard" style="display: none;">
+                    <div class="waveform-title">
+                        <h3>✨ Audio Procesado</h3>
+                        <span class="badge badge-processed">Después de eliminar silencios</span>
+                    </div>
+                    <canvas id="processedWaveform" width="800" height="120"></canvas>
+                    <p style="margin-top: 10px; font-size: 12px; color: #666;">
+                        ✅ Los silencios han sido eliminados, el audio es más continuo
+                    </p>
+                </div>
+            </div>
+
+            <div class="progress" id="progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill">0%</div>
+                </div>
+            </div>
+
+            <div id="alert"></div>
+        </div>
+    </div>
+
+    <script>
+        class AudioSilenceRemover {
+            constructor() {
+                this.audioContext = null;
+                this.originalBuffer = null;
+                this.processedBuffer = null;
+                this.silenceRegions = [];
+                this.setupEventListeners();
+            }
+
+            setupEventListeners() {
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('fileInput');
+                const thresholdSlider = document.getElementById('threshold');
+                const minSilenceSlider = document.getElementById('minSilence');
+                const processBtn = document.getElementById('processBtn');
+                const downloadBtn = document.getElementById('downloadBtn');
+                const resetBtn = document.getElementById('resetBtn');
+
+                uploadArea.addEventListener('click', () => fileInput.click());
+                uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.add('drag-over');
+                });
+                uploadArea.addEventListener('dragleave', () => {
+                    uploadArea.classList.remove('drag-over');
+                });
+                uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    uploadArea.classList.remove('drag-over');
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('audio/')) {
+                        this.loadAudio(file);
+                    } else {
+                        this.showAlert('Por favor, sube un archivo de audio válido', 'error');
+                    }
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files[0]) {
+                        this.loadAudio(e.target.files[0]);
+                    }
+                });
+
+                thresholdSlider.addEventListener('input', (e) => {
+                    document.getElementById('thresholdValue').textContent = e.target.value;
+                });
+
+                minSilenceSlider.addEventListener('input', (e) => {
+                    document.getElementById('minSilenceValue').textContent = e.target.value;
+                });
+
+                processBtn.addEventListener('click', () => this.processAudio());
+                downloadBtn.addEventListener('click', () => this.downloadAudio());
+                resetBtn.addEventListener('click', () => {
+                    document.getElementById('processedCard').style.display = 'none';
+                    document.getElementById('downloadBtn').style.display = 'none';
+                    resetBtn.style.display = 'none';
+                    document.getElementById('processBtn').disabled = false;
+                    this.processedBuffer = null;
+                    this.showAlert('Puedes ajustar los parámetros y procesar nuevamente', 'info');
+                });
+            }
+
+            showAlert(message, type) {
+                const alertDiv = document.getElementById('alert');
+                alertDiv.className = `alert alert-${type}`;
+                alertDiv.textContent = message;
+                alertDiv.style.display = 'block';
+                setTimeout(() => {
+                    alertDiv.style.display = 'none';
+                }, 5000);
+            }
+
+            async loadAudio(file) {
+                try {
+                    this.showProgress(true);
+                    this.updateProgress(20, 'Cargando archivo...');
+                    
+                    const arrayBuffer = await file.arrayBuffer();
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.originalBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+                    
+                    this.updateProgress(100, 'Archivo cargado');
+                    setTimeout(() => this.showProgress(false), 500);
+                    
+                    document.getElementById('fileInfo').style.display = 'block';
+                    document.getElementById('fileName').textContent = file.name;
+                    document.getElementById('fileDuration').textContent = this.formatDuration(this.originalBuffer.duration);
+                    document.getElementById('controls').style.display = 'block';
+                    
+                    // Resetear UI
+                    document.getElementById('stats').style.display = 'none';
+                    document.getElementById('processedCard').style.display = 'none';
+                    document.getElementById('downloadBtn').style.display = 'none';
+                    document.getElementById('resetBtn').style.display = 'none';
+                    document.getElementById('processBtn').disabled = false;
+                    
+                    this.drawWaveform(this.originalBuffer, 'originalWaveform', '#667eea');
+                    document.getElementById('waveformsContainer').style.display = 'block';
+                    
+                    this.showAlert('✅ Archivo cargado exitosamente. Ajusta los parámetros y procesa el audio.', 'success');
+                } catch (error) {
+                    console.error(error);
+                    this.showAlert('Error al cargar el archivo', 'error');
+                    this.showProgress(false);
+                }
+            }
+
+            processAudio() {
+                if (!this.originalBuffer) {
+                    this.showAlert('Primero carga un archivo de audio', 'error');
+                    return;
+                }
+
+                try {
+                    this.showProgress(true);
+                    this.updateProgress(10, 'Analizando audio...');
+                    
+                    const threshold = parseFloat(document.getElementById('threshold').value);
+                    const minSilenceMs = parseFloat(document.getElementById('minSilence').value);
+                    
+                    const channelData = this.originalBuffer.getChannelData(0);
+                    const sampleRate = this.originalBuffer.sampleRate;
+                    const minSilenceSamples = Math.floor(minSilenceMs * sampleRate / 1000);
+                    
+                    this.updateProgress(30, 'Detectando silencios...');
+                    
+                    const nonSilentRegions = this.detectNonSilentRegions(channelData, sampleRate, threshold, minSilenceSamples);
+                    this.silenceRegions = this.getSilenceRegions(channelData.length, nonSilentRegions);
+                    
+                    this.updateProgress(50, `Encontrados ${this.silenceRegions.length} silencios para eliminar`);
+                    
+                    this.updateProgress(60, 'Procesando audio...');
+                    
+                    this.processedBuffer = this.extractNonSilentRegions(this.originalBuffer, nonSilentRegions);
+                    
+                    this.updateProgress(100, 'Procesamiento completado');
+                    setTimeout(() => this.showProgress(false), 500);
+                    
+                    // Mostrar estadísticas
+                    this.showStatistics();
+                    
+                    // Dibujar forma de onda procesada
+                    if (this.processedBuffer) {
+                        this.drawWaveform(this.processedBuffer, 'processedWaveform', '#ff6b6b');
+                        document.getElementById('processedCard').style.display = 'block';
+                    }
+                    
+                    document.getElementById('downloadBtn').style.display = 'inline-block';
+                    document.getElementById('resetBtn').style.display = 'inline-block';
+                    document.getElementById('processBtn').disabled = true;
+                    
+                    const originalDuration = this.originalBuffer.duration;
+                    const newDuration = this.processedBuffer.duration;
+                    const reduction = ((originalDuration - newDuration) / originalDuration * 100).toFixed(1);
+                    
+                    this.showAlert(`✅ ¡Procesamiento completado! Se eliminaron ${this.silenceRegions.length} silencios. Duración reducida de ${this.formatDuration(originalDuration)} a ${this.formatDuration(newDuration)} (${reduction}% más corto)`, 'success');
+                } catch (error) {
+                    console.error(error);
+                    this.showAlert('Error al procesar el audio', 'error');
+                    this.showProgress(false);
+                }
+            }
+
+            getSilenceRegions(totalLength, nonSilentRegions) {
+                const silenceRegions = [];
+                let lastEnd = 0;
+                
+                for (const region of nonSilentRegions) {
+                    if (region.start > lastEnd) {
+                        silenceRegions.push({
+                            start: lastEnd,
+                            end: region.start,
+                            duration: (region.start - lastEnd) / this.originalBuffer.sampleRate
+                        });
+                    }
+                    lastEnd = region.end;
+                }
+                
+                if (lastEnd < totalLength) {
+                    silenceRegions.push({
+                        start: lastEnd,
+                        end: totalLength,
+                        duration: (totalLength - lastEnd) / this.originalBuffer.sampleRate
+                    });
+                }
+                
+                return silenceRegions;
+            }
+
+            showStatistics() {
+                const originalDuration = this.originalBuffer.duration;
+                const newDuration = this.processedBuffer.duration;
+                const reduction = ((originalDuration - newDuration) / originalDuration * 100).toFixed(1);
+                
+                document.getElementById('stats').style.display = 'flex';
+                document.getElementById('silenceCount').textContent = this.silenceRegions.length;
+                document.getElementById('finalDuration').textContent = this.formatDuration(newDuration);
+                document.getElementById('reductionPercent').textContent = `${reduction}%`;
+            }
+
+            detectNonSilentRegions(channelData, sampleRate, thresholdDB, minSilenceSamples) {
+                const thresholdLinear = Math.pow(10, thresholdDB / 20);
+                const regions = [];
+                let start = 0;
+                let silenceStart = -1;
+                
+                for (let i = 0; i < channelData.length; i++) {
+                    const amplitude = Math.abs(channelData[i]);
+                    const isSilent = amplitude < thresholdLinear;
+                    
+                    if (isSilent) {
+                        if (silenceStart === -1) {
+                            silenceStart = i;
+                        }
+                    } else {
+                        if (silenceStart !== -1) {
+                            const silenceDuration = i - silenceStart;
+                            if (silenceDuration >= minSilenceSamples) {
+                                if (start < silenceStart) {
+                                    regions.push({ start, end: silenceStart });
+                                }
+                                start = i;
+                            }
+                            silenceStart = -1;
+                        }
+                    }
+                }
+                
+                if (start < channelData.length) {
+                    regions.push({ start, end: channelData.length });
+                }
+                
+                return regions;
+            }
+
+            extractNonSilentRegions(originalBuffer, regions) {
+                if (regions.length === 0) return originalBuffer;
+                
+                let totalLength = 0;
+                regions.forEach(region => {
+                    totalLength += region.end - region.start;
+                });
+                
+                const numberOfChannels = originalBuffer.numberOfChannels;
+                const sampleRate = originalBuffer.sampleRate;
+                const newBuffer = this.audioContext.createBuffer(numberOfChannels, totalLength, sampleRate);
+                
+                for (let channel = 0; channel < numberOfChannels; channel++) {
+                    const channelData = originalBuffer.getChannelData(channel);
+                    const newChannelData = newBuffer.getChannelData(channel);
+                    let offset = 0;
+                    
+                    regions.forEach(region => {
+                        const length = region.end - region.start;
+                        for (let i = 0; i < length; i++) {
+                            newChannelData[offset + i] = channelData[region.start + i];
+                        }
+                        offset += length;
+                    });
+                }
+                
+                return newBuffer;
+            }
+
+            drawWaveform(buffer, canvasId, color) {
+                const canvas = document.getElementById(canvasId);
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+                
+                ctx.clearRect(0, 0, width, height);
+                
+                const channelData = buffer.getChannelData(0);
+                const step = Math.ceil(channelData.length / width);
+                
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                
+                for (let i = 0; i < width; i++) {
+                    let min = 1.0;
+                    let max = -1.0;
+                    
+                    for (let j = 0; j < step; j++) {
+                        const index = i * step + j;
+                        if (index < channelData.length) {
+                            const value = channelData[index];
+                            if (value < min) min = value;
+                            if (value > max) max = value;
+                        }
+                    }
+                    
+                    const yMin = ((min + 1) / 2) * height;
+                    const yMax = ((max + 1) / 2) * height;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(i, yMin);
+                    ctx.lineTo(i, yMax);
+                    ctx.stroke();
+                }
+            }
+
+            downloadAudio() {
+                if (!this.processedBuffer) {
+                    this.showAlert('No hay audio procesado para descargar', 'error');
+                    return;
+                }
+                
+                try {
+                    const wav = this.bufferToWav(this.processedBuffer);
+                    const blob = new Blob([wav], { type: 'audio/wav' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `audio_sin_silencios_${Date.now()}.wav`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    this.showAlert('✅ Descarga iniciada', 'success');
+                } catch (error) {
+                    console.error(error);
+                    this.showAlert('Error al generar el archivo de audio', 'error');
+                }
+            }
+
+            bufferToWav(buffer) {
+                const numberOfChannels = buffer.numberOfChannels;
+                const sampleRate = buffer.sampleRate;
+                const format = 1;
+                const bitDepth = 16;
+                
+                let samples = 0;
+                const channels = [];
+                for (let channel = 0; channel < numberOfChannels; channel++) {
+                    const channelData = buffer.getChannelData(channel);
+                    samples = channelData.length;
+                    const int16Data = new Int16Array(samples);
+                    for (let i = 0; i < samples; i++) {
+                        int16Data[i] = Math.max(-32768, Math.min(32767, Math.floor(channelData[i] * 32767)));
+                    }
+                    channels.push(int16Data);
+                }
+                
+                const dataLength = samples * numberOfChannels * 2;
+                const buffer_length = 44 + dataLength;
+                const arrayBuffer = new ArrayBuffer(buffer_length);
+                const view = new DataView(arrayBuffer);
+                
+                this.writeString(view, 0, 'RIFF');
+                view.setUint32(4, buffer_length - 8, true);
+                this.writeString(view, 8, 'WAVE');
+                this.writeString(view, 12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, format, true);
+                view.setUint16(22, numberOfChannels, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * numberOfChannels * 2, true);
+                view.setUint16(32, numberOfChannels * 2, true);
+                view.setUint16(34, bitDepth, true);
+                this.writeString(view, 36, 'data');
+                view.setUint32(40, dataLength, true);
+                
+                let offset = 44;
+                for (let i = 0; i < samples; i++) {
+                    for (let channel = 0; channel < numberOfChannels; channel++) {
+                        view.setInt16(offset, channels[channel][i], true);
+                        offset += 2;
+                    }
+                }
+                
+                return arrayBuffer;
+            }
+
+            writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+
+            showProgress(show) {
+                document.getElementById('progress').style.display = show ? 'block' : 'none';
+            }
+
+            updateProgress(percent, message) {
+                const fill = document.getElementById('progressFill');
+                fill.style.width = `${percent}%`;
+                fill.textContent = message || `${percent}%`;
+            }
+
+            formatDuration(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = Math.floor(seconds % 60);
+                const centiseconds = Math.floor((seconds % 1) * 100);
+                return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Inicializar la aplicación
+        const app = new AudioSilenceRemover();
+    </script>
+</body>
+</html>
